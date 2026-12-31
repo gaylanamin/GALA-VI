@@ -1,0 +1,43 @@
+html, body {
+  margin: 0;
+  background: #170d22;
+}
+
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, #6d2958, #170d22 68%);
+  opacity: 1;
+}
+
+.boot-splash-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.boot-splash-mark {
+  display: block;
+  width: 132px;
+  height: 132px;
+}
+
+.boot-splash-word {
+  font: 800 34px/1 var(--font-display, system-ui, sans-serif);
+  letter-spacing: -0.01em;
+  color: var(--day, #fff4e8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boot-splash:not(.is-playing) .boot-splash-mark,
+  .boot-splash:not(.is-playing) .boot-splash-word {
+    opacity: 0;
+  }
+}
+
