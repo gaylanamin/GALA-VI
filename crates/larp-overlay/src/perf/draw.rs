@@ -8,29 +8,22 @@ impl Layout<'_> {
     pub fn draw(self, t: &Theme, scale: f32, opacity: u32, native: bool) -> Picture {
         let mut canvas = Canvas::panel(self.size, scale, t.bg, opacity);
         canvas.sky(Rect::new(0.0, 0.0, self.size.width, HEADER), t.sky_top, t.sky_mid);
-        canvas.gradient(Rect::new(0.0, HEADER-2.0, self.size.width, 2.0), 0.0, t.glow, t.accent);
+        canvas.gradient(Rect::new(0.0, HEADER - 2.0, self.size.width, 2.0), 0.0, t.glow, t.accent);
         for (r, block) in self.blocks {
             let y = r.center().y;
             match block {
                 Block::Header(_version) => {
                     widgets::logo(&mut canvas, Point::new(r.x, r.y), ROW);
                     let brand = TextStyle::new(Face::Heading, 14.5);
-                    let end = left(&mut canvas, r.x + ROW + 7.0, y, "GALA VI", brand, t.day);
-                    let version = fit("V1", VALUE, r.right() - end - 10.0);
-                    let start = right(&mut canvas, r.right(), y, &version, VALUE, t.day);
+                    left(&mut canvas, r.x + ROW + 7.0, y, "GALA VI", brand, t.day);
+                    let label = "V1";
+                    let width = measure(label, VALUE) + 18.0;
                     if native {
-                        // A prerelease can fill the version column. Keep all
-                        // the existing text and use the space below the brand.
-                        if start - end >= measure("Native", VALUE) + 10.0 {
-                            right(&mut canvas, start - 5.0, y, "Native", VALUE, t.day);
-                        } else {
-                            let small = TextStyle::new(Face::SemiBold, 9.0);
-                            // Keep the translucent glyph backing inside the sky strip at small scales.
-                            canvas.clipped(Rect::new(r.x, r.bottom(), r.width, HEADER - r.bottom()), |c| {
-                                left(c, r.x + ROW + 10.0, HEADER - 4.5, "Native", small, t.day);
-                            });
-                        }
+                        right(&mut canvas, r.right() - width - 9.0, y, "Native", VALUE, t.day);
                     }
+                    let badge = Rect::new(r.right() - width, y - 11.0, width, 22.0);
+                    canvas.rounded(badge, 7.0, t.night);
+                    left(&mut canvas, badge.x + 9.0, y, label, VALUE, t.day);
                 }
                 Block::Rate { displayed, real, generated } => rate(&mut canvas, t, r, displayed, real, generated),
                 Block::Resolution(render, fg) => resolution(&mut canvas, t, r, render, fg),
@@ -155,9 +148,9 @@ fn resolution(c: &mut Canvas, t: &Theme, r: Rect, render: Option<([u32; 2], [u32
         end = right(c, end, y, &fit(&badge(fg), VALUE, width), VALUE, t.fg) - 10.0;
     }
     if let Some(([w, h], [ow, oh])) = render {
-        let from = fit(&format!("{w}×{h}"), VALUE, (end - r.x) * 0.5);
+        let from = fit(&format!("{w}Ã—{h}"), VALUE, (end - r.x) * 0.5);
         let x = left(c, r.x, y, &from, VALUE, t.fg);
-        left(c, x, y, &fit(&format!(" to {ow}×{oh}"), LABEL, end - x), LABEL, t.muted);
+        left(c, x, y, &fit(&format!(" to {ow}Ã—{oh}"), LABEL, end - x), LABEL, t.muted);
     }
 }
 

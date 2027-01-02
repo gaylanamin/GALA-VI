@@ -8,13 +8,13 @@ A Windows x64 launcher and rendering engine with a sunset-themed interface, shad
 
 ## Getting started
 
-1. Download **GALA-VI-v1.0.0-win64.zip** under **Assets**. Extract the entire ZIP to a writable folder.
+1. Download **GALA-VI-v1.0.1-win64.zip** under **Assets**. Extract the entire ZIP to a new, empty writable folder.
 2. Open **GALA VI.exe**. Keep **GALA VI Engine.exe**, the DLLs, licenses, scripts and shader-replace folder together.
 3. Select your own compatible game files. If the launcher asks for the engine, select **GALA VI Engine.exe** from the same folder.
 4. Use the launcher’s setup controls to install the required graphics runtimes from their publishers. Internet access is needed for missing components. Install [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if the launcher window does not open.
 5. Choose your settings. Click **Prepare shaders**, allow it to finish, then click **Play**. F9 controls the performance display and F10 opens settings.
 
-The package includes no game, game assets from an installation, saves, personal settings or precompiled user cache. Use only files you are authorized to use. This build includes the standard engine. The experimental standalone native renderer is omitted. Older installations can share settings and cache folders with this fork. Back up your settings before switching builds.
+The package includes no game, game assets from an installation, saves, personal settings or precompiled user cache. Use only files you are authorized to use. This build includes the standard engine. The experimental standalone native renderer is omitted. GALA VI now keeps a separate launcher profile and prefers its bundled engine. Existing GALA VI preferences may carry over, including save and cache locations. Back up your settings before switching builds.
 
 ## What changed in V1
 

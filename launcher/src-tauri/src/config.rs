@@ -1019,12 +1019,16 @@ fn migrate_core_for_build(paths: &mut Paths, beside: Option<&Path>, build: &str)
         validate_path("larpExe", path).is_ok()
             && (build == "dev" || crate::updater::installed_build_id(path).as_deref() == Some(build))
     };
-    // Keep explicitly selected third-party engines. Prefer the bundled GALA
-    // engine when the previous installation path has moved or is absent.
-    if !paths.larp_exe.is_file()
+    // A copied install must not launch the UI belonging to a different
+    // release. Respect an explicitly selected custom executable name.
+    let stock = paths.larp_exe.file_name().and_then(|s| s.to_str()).is_some_and(|s| {
+        ["vodka-continued.exe", "vodka.exe", "larp.exe", "GALA VI Engine.exe"]
+            .iter().any(|old| s.eq_ignore_ascii_case(old))
+    });
+    if (stock || !paths.larp_exe.is_file())
         && let Some(dir) = beside
         && let engine = dir.join("GALA VI Engine.exe")
-        && replacement(&engine)
+        && engine != paths.larp_exe && engine.is_file() && replacement(&engine)
     {
         paths.larp_exe = engine;
         return true;
@@ -1666,5 +1670,24 @@ mod tests {
         let loaded = Config::load(dir.path()).unwrap();
         assert_eq!(loaded.launch.card_budget, None);
         assert_eq!(loaded.launch.stream_budget, None);
+    }
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn gala_install_prefers_local_engine_without_overriding_custom_names() {
+    let root = tempfile::tempdir().unwrap();
+    let old = root.path().join("old");
+    std::fs::create_dir(&old).unwrap();
+    let engine = root.path().join("GALA VI Engine.exe");
+    std::fs::write(&engine, b"").unwrap();
+    for name in ["vodka-continued.exe", "GALA VI Engine.exe", "custom.exe"] {
+        let path = old.join(name);
+        std::fs::write(&path, b"").unwrap();
+        let mut paths = Paths { larp_exe: path.clone(), ..Paths::default() };
+        let changed = migrate_core_for_build(&mut paths, Some(root.path()), "dev");
+        assert_eq!(changed, name != "custom.exe");
+        assert_eq!(paths.larp_exe, if changed { engine.clone() } else { path });
+        assert!(!migrate_core_for_build(&mut paths, Some(root.path()), "dev"));
     }
 }

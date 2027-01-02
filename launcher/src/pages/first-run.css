@@ -85,3 +85,66 @@ html[dir="rtl"] .guided-setup .setup-step.done .step-copy small {
 .runner-setup #runner-result:empty { margin-block: -5px; }
 .import-review { margin: auto; max-width: 540px; padding: 32px; overflow-wrap: anywhere; }
 .import-review p { margin-block: 14px; }
+
+/* Keep setup independent of the game dashboard and its fixed-height controls. */
+.guided-setup.onboarding-card { gap: 12px; width: 100%; max-width: 980px; margin-inline: auto; }
+.guided-setup .setup-banner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 18px;
+  margin: 0;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #1a0c23 0%, #301331ef 49%, #28133333),
+    #281333 url('/brand/coast.png') center 52% / cover;
+}
+.guided-setup .setup-banner img { clip-path: var(--gala-cut); flex: none; margin-inline-start: -10px; }
+.guided-setup .setup-banner > div { min-width: 0; max-width: 68%; }
+.guided-setup #setup-title { color: #fff6ed; font-size: clamp(22px, 3vw, 32px); line-height: 1.1; }
+.guided-setup .setup-banner p { color: #ffe0dd; margin: 4px 0 0; line-height: 1.35; }
+.guided-setup .setup-steps { border: 0; display: grid; gap: 6px; padding: 0; margin: 0; }
+.guided-setup .setup-step {
+  align-items: center;
+  background: var(--raise);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.guided-setup .setup-step.now {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--raise));
+}
+.guided-setup .now .step-num {
+  background: linear-gradient(120deg, #ffda93, #ff8eae);
+  color: #2b0f25;
+}
+.guided-setup .setup-actions .btn { min-height: 34px; height: auto; max-width: 100%; white-space: normal; }
+.guided-setup .setup-pc-note { background: transparent; padding: 0 14px; }
+@container (max-width: 520px) {
+  .guided-setup .setup-banner { padding: 16px; background: linear-gradient(110deg, #211129, #662448); }
+  .guided-setup .setup-banner img { width: 54px; height: 54px; }
+  .guided-setup .setup-banner > div { max-width: none; }
+}
+
+#shader-drawer {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: linear-gradient(110deg, #28152f, #160f20);
+  color: #fff6ef;
+}
+#shader-drawer .shader-drawer-title { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+#shader-drawer .shader-drawer-title strong { color: #ffbd9e; font-size: 16px; }
+#shader-drawer #shader-msg { color: #f2dce9; white-space: normal; overflow-wrap: anywhere; }
+#shader-drawer .shader-counter { background: #ffffff09; }
+#shader-drawer .shader-counter dt { color: #e5bed4; }
+#shader-drawer .shader-counter dd { color: #fff6ed; font-variant-numeric: tabular-nums; }
+#canvas #home-progress .shader-pct { color: #ffcfab; }
+#canvas #home-progress .progress-track { height: 7px; background: #ffffff26; border-radius: 8px; }
+#canvas :is(#home-progress, #shader-progress) .progress-track:not(.indeterminate) .progress-fill {
+  background: linear-gradient(90deg, #ff85b0, #ffd390);
+}
+@media (max-width: 680px) {
+  #shader-drawer .shader-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

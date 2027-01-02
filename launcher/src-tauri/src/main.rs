@@ -1211,8 +1211,40 @@ fn finish_close(
     Ok(true)
 }
 
+#[cfg(windows)]
+fn import_gala_v1(base: &Path, previous: &Path, engine: &Path) -> Result<()> {
+    if base.join("launcher-config.json").exists() || !engine.is_file() {
+        return Ok(());
+    }
+    // The original fork shared a settings directory with upstream. Import
+    // only an actual GALA VI profile. Keep game data and cache paths intact.
+    if let Ok(Some(mut saved)) = Config::read_saved(previous)
+        && saved.paths.larp_exe.file_name().is_some_and(|s| s.eq_ignore_ascii_case("GALA VI Engine.exe"))
+    {
+        saved.paths.larp_exe = engine.to_owned();
+        fs::create_dir_all(base)?;
+        saved.save(base)?;
+        for file in ["playtime.json", "launcher-window.json"] {
+            let target = base.join(file);
+            if !target.exists() && previous.join(file).is_file() {
+                let _ = fs::copy(previous.join(file), target);
+            }
+        }
+    }
+    Ok(())
+}
+
 fn setup_launcher(app: &AppHandle) -> Result<()> {
     let base = platform::base_dir(&shortcut::launcher_path(app)?, || Ok(app.path().app_config_dir()?))?;
+    #[cfg(windows)]
+    if base == app.path().app_config_dir()? && base.ends_with("app.gala.vi")
+        && let Some(parent) = base.parent()
+    {
+        let engine = std::env::current_exe()?.with_file_name("GALA VI Engine.exe");
+        if let Err(e) = import_gala_v1(&base, &parent.join("app.skuza.vodka"), &engine) {
+            eprintln!("GALA VI setup: could not import previous preferences: {e}");
+        }
+    }
     app.manage(Launcher::new(base));
     instance::enter(app)?;
     if platform::UPDATES { updater::cleanup_old_launcher(); }

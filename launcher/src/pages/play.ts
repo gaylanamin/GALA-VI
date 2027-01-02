@@ -275,7 +275,7 @@ export function shaderDrawer(): string {
   return `
       <div class="shader-drawer" id="shader-drawer" aria-label="${tx('Shader preparation')}" hidden>
         <div class="shader-drawer-top">
-          <div class="shader-drawer-title">
+          <div class="shader-drawer-title"><strong>${tx('Shader preparation')}</strong>
             <span class="shader-drawer-msg" id="shader-msg">${tx('Starting…')}</span>
           </div>
         </div>

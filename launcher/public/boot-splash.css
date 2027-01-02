@@ -9,7 +9,7 @@ html, body {
   z-index: 9999;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at center, #6d2958, #170d22 68%);
+  background: radial-gradient(ellipse at 50% 90%, #943052 0%, #451936 32%, #170d22 72%);
   opacity: 1;
 }
 
@@ -17,7 +17,7 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
+  gap: 0;
   user-select: none;
   pointer-events: none;
 }
@@ -30,7 +30,7 @@ html, body {
 
 .boot-splash-word {
   font: 800 34px/1 var(--font-display, system-ui, sans-serif);
-  letter-spacing: -0.01em;
+  letter-spacing: .12em;
   color: var(--day, #fff4e8);
 }
 
@@ -41,3 +41,12 @@ html, body {
   }
 }
 
+
+.boot-splash-lockup::after {
+  content: "";
+  width: 82px;
+  height: 3px;
+  margin-top: 20px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ff8bae, #ffd492);
+}

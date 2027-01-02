@@ -32,6 +32,11 @@ impl Notice {
         let layout = self.layout(most);
         let Size { width, height } = layout.size;
         let mut canvas = Canvas::panel(layout.size, scale, theme.bg, opacity);
+        if matches!(self, Self::Progress { .. }) {
+            canvas.sky(Rect::new(0.0, 0.0, width, 38.0), theme.sky_top, theme.sky_mid);
+            canvas.gradient(Rect::new(0.0, 36.0, width, 2.0), 0.0, theme.glow, theme.accent);
+            widgets::logo(&mut canvas, Point::new(18.0, 9.0), 18.0);
+        }
         canvas.outline(Rect::new(0.0, 0.0, width, height), CORNER, 1.0, theme.line);
         if matches!(self, Self::Warning { .. }) {
             warning_icon(&mut canvas, theme, height);
@@ -39,6 +44,7 @@ impl Notice {
         for line in layout.lines {
             let colour = match line.tone {
                 Tone::Normal => theme.fg,
+                Tone::Header => theme.day,
                 Tone::Muted => theme.muted,
                 Tone::Warning => theme.warn,
             };
@@ -59,7 +65,7 @@ impl Notice {
             Self::Warning { headline, detail, keys } => warning(headline, detail, keys, most),
             Self::Limiter(limit) => limiter(limit, most),
             Self::Progress { headline, detail, done, warning } => {
-                progress(headline, detail.as_deref(), *done, warning.as_deref())
+                progress(headline, detail.as_deref(), *done, warning.as_deref(), most)
             }
         }
     }
@@ -67,6 +73,7 @@ impl Notice {
 
 #[derive(Clone, Copy)]
 enum Tone {
+    Header,
     Normal,
     Muted,
     Warning,
@@ -173,40 +180,45 @@ fn limiter(limit: &Limiter, most: f32) -> Layout<'_> {
     layout
 }
 
-fn progress(headline: &str, detail: Option<&str>, done: Option<(u64, u64)>, warning: Option<&str>) -> Layout<'static> {
+fn progress(headline: &str, detail: Option<&str>, done: Option<(u64, u64)>, warning: Option<&str>, most: f32) -> Layout<'static> {
     const TITLE: TextStyle = TextStyle::new(Face::Heading, 17.0);
     const SMALL: TextStyle = TextStyle::new(Face::Regular, 14.0);
     const PAD: f32 = 18.0;
-    const WIDTH: f32 = 400.0 - 2.0 * PAD;
+    let width = most.min(400.0);
+    let body = (width - 2.0 * PAD).max(0.0);
     let mut layout = Layout::default();
-    let mut title_width = WIDTH;
-    let mut y = 38.0;
-    fn paragraph(layout: &mut Layout<'_>, content: &str, tone: Tone, y: &mut f32) {
-        for line in text::wrap(content, SMALL, WIDTH, 2) {
+    let brand = TextStyle::new(Face::Heading, 14.5);
+    let mut space = (body - 25.0).max(0.0);
+    let mut y = 74.0;
+    let paragraph = |layout: &mut Layout<'_>, content: &str, tone: Tone, y: &mut f32| {
+        for line in text::wrap(content, SMALL, body, 2) {
             layout.line(PAD, *y + 10.0, line, SMALL, tone);
             *y += 20.0;
         }
-    }
+    };
     if let Some(detail) = detail {
         paragraph(&mut layout, detail, Tone::Muted, &mut y);
     }
     if let Some((ready, total)) = done.filter(|&(_, total)| total > 0) {
         let ready = ready.min(total);
         let percent = format!("{}%", u128::from(ready) * 100 / u128::from(total));
-        let x = PAD + WIDTH - text::measure(&percent, TITLE);
-        title_width = x - PAD - 10.0;
-        layout.line(x, 25.0, percent, TITLE, Tone::Normal);
+        let x = PAD + body - text::measure(&percent, TITLE);
+        if x >= PAD + 25.0 {
+            space = (x - PAD - 35.0).max(0.0);
+            layout.line(x, 18.0, percent, TITLE, Tone::Header);
+        }
         let counts = format!("{} of {} pipelines ready", count(ready), count(total));
         paragraph(&mut layout, &counts, Tone::Muted, &mut y);
-        layout.meter = Some((Rect::new(PAD, y + 10.0, WIDTH, 6.0), ready as f32 / total as f32));
+        layout.meter = Some((Rect::new(PAD, y + 10.0, body, 6.0), ready as f32 / total as f32));
         y += 16.0;
     }
-    layout.line(PAD, 25.0, text::fit(headline, TITLE, title_width), TITLE, Tone::Normal);
+    layout.line(PAD + 25.0, 18.0, text::fit("GALA VI", brand, space), brand, Tone::Header);
+    layout.line(PAD, 60.0, text::fit(headline, TITLE, body), TITLE, Tone::Normal);
     if let Some(warning) = warning {
         y += 6.0;
         paragraph(&mut layout, warning, Tone::Warning, &mut y);
     }
-    layout.size = Size::new(400.0, y + 16.0);
+    layout.size = Size::new(width, y + 16.0);
     layout
 }
 
@@ -282,6 +294,11 @@ mod tests {
             check_picture(&view, 320.0);
         }
         let normal = notice(Some((5_607, 18_204)));
+        let narrow = normal.layout(270.0);
+        assert_eq!(narrow.size.width, 270.0);
+        assert!(narrow.lines.iter().any(|line| line.text == "GALA VI"));
+        assert!(narrow.lines.iter().all(|line| line.at.x + text::measure(&line.text, line.style) <= 270.0));
+        check_picture(&normal, 270.0);
         let layout = normal.layout(1280.0);
         assert!(layout.lines.iter().any(|line| line.text == "5,607 of 18,204 pipelines ready"));
         assert!(layout.lines.iter().any(|line| line.text == "30%"));

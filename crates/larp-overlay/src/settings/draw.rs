@@ -37,23 +37,24 @@ fn header(c: &mut Canvas, t: &Theme, view: &SettingsView) {
     c.clipped(sky, |c| c.circle(Point::new(CLOSE.x - 52.0, sky.bottom() + 12.0), 46.0, t.sky_low));
     widgets::logo(c, Point::new(LOGO.x, LOGO.y), LOGO.width);
     if let Some(menu) = menu(view) {
-        c.rounded(menu, menu.height / 2.0, t.night);
+        c.rounded(menu, 14.0, t.night);
     }
     let on_sky = widgets::on_sky(t);
+    let style = tab_style(view);
     for (i, rect) in tabs(view) {
         let colour = if i == view.tab {
-            c.rounded(rect, rect.height / 2.0, t.day);
-            t.night
+            c.gradient(rect, 10.0, t.glow, t.accent);
+            t.on_accent
         } else {
             if view.hover == Some(Target::Tab(i)) {
-                c.rounded(rect, rect.height / 2.0, on_sky.hover);
+                c.rounded(rect, 10.0, on_sky.hover);
             }
             t.day
         };
-        centred(c, rect.inset(5.0), &view.tabs[i], tab_style(view), colour);
+        centred(c, rect.inset(5.0), &view.tabs[i], style, colour);
     }
     let hover = view.hover == Some(Target::Close);
-    c.rounded(CLOSE, CLOSE.height / 2.0, if hover { on_sky.hover } else { t.night });
+    c.rounded(CLOSE, 10.0, if hover { on_sky.hover } else { t.night });
     let style = TextStyle::new(Face::SemiBold, 15.0);
     let y = CLOSE.center().y;
     let x = CLOSE.x + 14.0;
@@ -278,11 +279,13 @@ fn footer(c: &mut Canvas, t: &Theme, view: &SettingsView, native: bool) {
     c.fill(rule(FOOT.x, FOOT.y, FOOT.right()), t.line);
     let style = TextStyle::new(Face::SemiBold, 14.0);
     let y = FOOT.center().y;
-    let version = fit("GALA VI   /   V1", style, 240.0);
-    let left = EDGE + text(c, EDGE, y, &version, style, t.muted) + 22.0;
+    let brand = text(c, EDGE, y, "GALA VI", style, t.fg);
+    let version = "V1";
     if native {
         text(c, EDGE, y + 15.0, "Native", TextStyle::new(Face::SemiBold, 12.0), t.muted);
     }
+    let x = EDGE + brand + 12.0;
+    let left = x + text(c, x, y, version, style, t.accent) + 22.0;
     let mut x = FOOT.right() - EDGE;
     for hint in view.hints.iter().rev() {
         let start = x - widgets::key_hint_width(hint);
