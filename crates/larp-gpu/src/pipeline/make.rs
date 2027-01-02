@@ -1312,6 +1312,9 @@ fn wait_for(p: &Arc<Pending>, frame: u64) {
     let waited = started.elapsed();
     crate::host::note_hitch_us(crate::host::HITCH_PSO_WAIT, waited.as_micros() as u64);
     if waited >= Duration::from_millis(50) {
+        if !p.computes() && p.preload_tier() == TIER_DRAWN {
+            super::created::slow_draw(p.key(), waited.as_millis() as u64);
+        }
         let kind = if p.computes() {
             "compute"
         } else if p.lasting() {
@@ -2188,8 +2191,27 @@ fn listed(lazy: bool, replay_drawn: bool, plan: Predictions, baseline: ProgressC
             }
         };
         if lazy {
+            // Keep resolution order intact: a container shared between stages
+            // is pinned by its first use. Defer only eligible, non-stalled jobs.
+            let slow = if replay_drawn { super::created::slow_keys() } else { HashSet::new() };
+            let mut deferred = Vec::new();
+            let mut promoted = 0usize;
             for p in resolved {
                 let (_, variant) = drawn_history(p.key(), drawn_keys, with_variant);
+                if slow.is_empty() {
+                    enqueue(p, variant);
+                } else if slow.contains(p.key()) || (variant && slow.contains(&quad_key(p.key()))) {
+                    promoted += 1;
+                    enqueue(p, variant);
+                } else {
+                    deferred.push((p, variant));
+                }
+            }
+            drop(containers);
+            if !slow.is_empty() {
+                tracing::info!(promoted, "pipelines: slow draws first");
+            }
+            for (p, variant) in deferred {
                 enqueue(p, variant);
             }
         } else if with_variant.is_empty() {

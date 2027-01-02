@@ -1,5 +1,11 @@
 # GALA VI
 
+> **Experimental shader cache branch.** The Windows download below remains v1.0.1. This branch records up to 192 previously slow graphics pipelines in a local cache and prioritizes them during selective replay. It preserves the existing memory checks.
+>
+> In a five-minute foreground test with 4× frame generation and the compact overlay, we measured 51 gaps of at least 100 ms versus 25 on the previous build. Background load differed and both runs failed the final in-game clock check. These measurements are preliminary. The experiment remains outside the stable release.
+>
+> For development, enable selective replay with `LARP_LAZY_PIPELINES=1`, `LARP_LAZY_DRAWN_REPLAY=1` and `LARP_PRELOAD_NO_DEPTH=drawn`. The final trial also used `LARP_IN_WORLD_PIPELINE_WORKERS=3`.
+
 A Windows x64 launcher and rendering engine with a sunset-themed interface, shader preparation, game settings and an in-game performance display.
 
 **[Download the latest Windows release](https://github.com/gaylanamin/GALA-VI/releases/latest)**

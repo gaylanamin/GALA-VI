@@ -221,6 +221,7 @@ pub(crate) fn note_drawn(key: &str) {
 
 /// Whether anything waits for a save.
 pub(crate) fn waiting() -> bool {
+    if SLOW.try_lock().is_ok_and(|v| !v.is_empty()) { return true; }
     NOTED
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -436,6 +437,7 @@ pub(crate) fn save() -> Option<std::io::Result<(usize, usize)>> {
     let dir = super::blobs::dir()?;
     // Held over the writes: one save at a time.
     let mut disk = DISK.lock().unwrap_or_else(|e| e.into_inner());
+    save_slow(dir);
     let disk = match disk.as_mut() {
         Some(disk) => disk,
         None if !waiting() => return None,
@@ -838,6 +840,41 @@ mod replay_tests {
 pub(crate) fn quads() -> HashSet<String> {
     let Some(dir) = super::blobs::dir() else { return HashSet::new() };
     read_keys(&dir.join(QUADS_FILE))
+}
+
+// Slow first draws are hints only. Never wait for the cache writer on a draw.
+const STALL_FILE: &str = "slow-draws-v1.txt";
+const STALL_LIMIT: usize = 192;
+static SLOW: Mutex<Vec<(u64, String)>> = Mutex::new(Vec::new());
+
+pub(crate) fn slow_draw(key: &str, ms: u64) {
+    if let Ok(mut v) = SLOW.try_lock() {
+        if v.len() < 512 {
+            v.push((ms, key.to_owned()));
+        }
+    }
+}
+
+pub(crate) fn slow_keys() -> HashSet<String> {
+    let Some(dir) = super::blobs::dir() else { return HashSet::new() };
+    let Ok(f) = std::fs::File::open(dir.join(STALL_FILE)) else { return HashSet::new() };
+    read_key_lines(BufReader::new(f.take((STALL_LIMIT * 33) as u64)))
+}
+
+fn save_slow(dir: &Path) {
+    let mut entries = {
+        let Ok(mut v) = SLOW.lock() else { return };
+        if v.is_empty() { return; }
+        std::mem::take(&mut *v)
+    };
+    entries.sort_unstable_by_key(|e| std::cmp::Reverse(e.0));
+    let mut seen = HashSet::new();
+    let keys: Vec<_> = entries.into_iter().map(|e| e.1).chain(slow_keys())
+        .filter(|k| seen.insert(k.clone())).take(STALL_LIMIT).collect();
+    let tmp = dir.join(format!("slow-draws-{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, keys.join("\n")).and_then(|_| std::fs::rename(&tmp, dir.join(STALL_FILE))).is_err() {
+        let _ = std::fs::remove_file(tmp);
+    }
 }
 
 const RECENT_LIMIT: usize = 2048;
