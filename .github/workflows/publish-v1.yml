@@ -1,0 +1,28 @@
+name: Publish GALA VI V1.0.1
+on:
+  push:
+    branches: [release-v1-0-1]
+    paths: ['release/**', '.github/workflows/publish-v1.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'gaylanamin/GALA-VI'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify Windows archive and publish release
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          sha256sum --check SHA256SUMS.txt
+          unzip -tq GALA-VI-v1.0.1-win64.zip
+          gh release create v1.0.1 GALA-VI-v1.0.1-win64.zip SHA256SUMS.txt \
+            --target 75f933961eaf1ec8de9b4f02fd663b3c547d71fe \
+            --title 'GALA VI V1.0.1 · Windows x64' --notes-file RELEASE.md --latest
+
